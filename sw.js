@@ -1,4 +1,4 @@
-const CACHE = 'cmtimer-ios-v10.2';
+const CACHE = 'cmtimer-license-v10.3';
 const CORE = [
   './',
   './index.html',
@@ -39,6 +39,18 @@ self.addEventListener('fetch', function (event) {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        const copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put('./index.html', copy); });
+        return response;
+      }).catch(function () {
+        return caches.match('./index.html');
+      })
+    );
+    return;
+  }
   event.respondWith(
     caches.match(request).then(function (cached) {
       if (cached) return cached;
@@ -47,9 +59,6 @@ self.addEventListener('fetch', function (event) {
         const copy = response.clone();
         caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
         return response;
-      }).catch(function () {
-        if (request.mode === 'navigate') return caches.match('./index.html');
-        return Response.error();
       });
     })
   );
